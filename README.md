@@ -72,6 +72,13 @@ winner, the dice and the coin, at the screen's volume. The switch **Game sounds*
   after a tie.
 - **New game night** starts the game count and the wins over.
 
+Some fun to have with it, ready to paste from [Fun automations](https://github.com/bwente/tessera-game-night/blob/main/docs/automations.md):
+
+- The light takes the color of whose turn it is.
+- A voice calls the next player by name.
+- Every player or team has a victory song.
+- The light blinks when time is up.
+
 ## Good to know
 
 - Everything runs on the screen. A Wi-Fi drop does not stop a game, a restart does.

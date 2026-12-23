@@ -9,69 +9,132 @@ static constexpr int FACES[6] = {4, 6, 8, 10, 12, 20};
 
 // ---- The coin ----
 
+// The coin goes up, turns over and comes down on a ground in its color; the words under it say what it is, and how often
+// each side came up tonight.
 class CoinPopup : public tessera::Popup {
  public:
   explicit CoinPopup(GameNight *plugin) : g_(plugin) {}
 
   void open(const tessera::PopupContext &c) override {
-    const int gap = ui::px(14), lt = ui::line_height(Font::TITLE), lb = ui::line_height(Font::BODY_LARGE);
-    title_ = ui::label(c.parent, Font::TITLE);
-    place(title_, 0, (c.key - lt) / 2, c.width - c.corner, lt);
-    ui::set_text(title_, g_->text("coin_tile"));
-    size_ = std::min(c.width * 2 / 3, c.height - c.key - 2 * gap - lb);
-    y_ = c.key + gap;
+    const int gap = ui::px(10), lt = ui::line_height(Font::TITLE), lh = ui::line_height(Font::HEADLINE);
+    const int lb = ui::line_height(Font::BODY_LARGE);
     w_ = c.width;
-    // The coin turns inside this block, which keeps the popup's height while the coin is thin.
+    title_ = ui::label(c.parent, Font::TITLE);
+    place(title_, 0, (c.key - lt) / 2, w_ - c.corner, lt);
+    ui::set_text(title_, g_->text("coin_tile"));
+    rise_ = ui::px(26);
+    const int air = ui::px(16);
+    size_ = std::min({ui::px(190), w_ - 2 * air, c.height - c.key - 3 * gap - lh - 2 * lb - rise_ - 2 * air});
+    int y = c.key + gap;
     stage_ = ui::block(c.parent, theme::CARD);
-    place(stage_, 0, y_, c.width, size_);
-    lv_obj_set_style_bg_opa(stage_, LV_OPA_TRANSP, 0);
-    coin_ = ui::block(stage_, theme::CARD);
-    face_ = centered(stage_, Font::HEADLINE);
-    const int lh = ui::line_height(Font::HEADLINE);
-    place(face_, 0, (size_ - lh) / 2, c.width, lh);
+    place(stage_, 0, y, w_, size_ + rise_ + 2 * air);
+    lv_obj_set_style_radius(stage_, ui::px(16), 0);
+    middle_ = air + rise_ + size_ / 2;
+    y += size_ + rise_ + 2 * air + gap;
+    wave_ = ui::block(stage_, theme::CARD);
+    place(wave_, (w_ - size_) / 2, middle_ - size_ / 2, size_, size_);
+    lv_obj_set_style_radius(wave_, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_opa(wave_, LV_OPA_50, 0);
+    shadow_ = ui::block(stage_, theme::INK);
+    lv_obj_set_style_radius(shadow_, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_opa(shadow_, LV_OPA_20, 0);
+    for (auto &l : layer_) {
+      l = lv_image_create(stage_);
+      lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
+      lv_obj_set_style_image_recolor_opa(l, LV_OPA_COVER, 0);
+    }
+    word_ = centered(c.parent, Font::HEADLINE);
+    place(word_, 0, y, w_, lh);
+    y += lh;
+    tally_ = centered(c.parent, Font::BODY_LARGE);
+    place(tally_, 0, y, w_, lb);
+    y += lb + gap;
     hint_ = centered(c.parent, Font::BODY_LARGE, theme::INK_SOFT);
-    place(hint_, 0, y_ + size_ + gap, c.width, lb);
+    place(hint_, 0, y, w_, lb);
     flip_();
   }
 
   void on_interval(uint32_t) override {
-    if (step_ >= STEPS) return;
+    if (step_ > STEPS + WAVES) return;
     ++step_;
     if (step_ == STEPS) {
-      g_->coin = result_;
+      settle_();
       tessera::refresh();
     }
-    paint_();
+    if (step_ <= STEPS) paint_();
+    if (step_ == STEPS) {
+      show(wave_, true);
+      ui::animate(wave_, tessera::Motion::RIPPLE, 750);
+    } else if (step_ == STEPS + WAVES) {
+      ui::still(wave_);
+      show(wave_, false);
+    }
   }
   void on_theme() override { paint_(); }
   void on_tap() override { if (step_ >= STEPS) flip_(); }
   // Closed in the air: it still lands.
-  void on_dismiss() override { g_->coin = result_; }
+  void on_dismiss() override { settle_(); }
 
  private:
-  static constexpr int STEPS = 6;  // of 250 ms
+  static constexpr int STEPS = 6, WAVES = 3;  // of 250 ms
+  // What each step in the air shows: how far the coin is turned, which side of it, and how high it is.
+  struct Pose {
+    uint8_t turn;   // of OPEN
+    bool other;     // the side it will not land on
+    uint8_t up;     // in quarters
+  };
+  static constexpr float OPEN[3] = {1.0f, 0.55f, 0.10f};
+  static constexpr Pose POSES[STEPS + 1] = {{1, true, 1}, {2, true, 3}, {1, false, 4}, {0, false, 4}, {2, true, 3}, {1, false, 1}, {0, false, 0}};
+
   void flip_() {
+    ui::still(wave_);
+    show(wave_, false);
     result_ = fair(2);
+    settled_ = false;
     step_ = 0;
     g_->sound(Sfx::COIN);
     paint_();
   }
+  void settle_() {
+    if (settled_) return;
+    settled_ = true;
+    g_->coin = result_;
+    ++g_->flips[result_];
+  }
   void paint_() {
-    const bool landed = step_ >= STEPS, edge = !landed && step_ % 2 == 1;
-    const int shown = landed ? result_ : (step_ / 2) % 2;
-    const int width = edge ? size_ / 6 : size_;
-    place(coin_, (w_ - width) / 2, 0, width, size_);
-    lv_obj_set_style_radius(coin_, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_bg_color(coin_, ui::card_color(shown ? CardColor::BLUE : CardColor::YELLOW), 0);
-    ui::set_text(face_, landed ? g_->text(result_ ? "tails" : "heads") : "");
-    ui::set_text(hint_, g_->text(landed ? "flip_again" : "flipping"));
+    const bool landed = step_ >= STEPS;
+    const Pose &pose = POSES[std::min(step_, STEPS)];
+    const bool tails = (result_ == 1) != pose.other;
+    auto &sheet = coin_[tails][pose.turn];
+    if (!sheet.w) draw_coin(sheet, size_, OPEN[pose.turn], tails);
+    const int up = rise_ * pose.up / 4, wide = size_ * (12 - pose.up) / 14;
+    const lv_color_t metal = ui::color(tails ? theme::MARK_BLUE : theme::MARK_AMBER), white = ui::color(theme::PRIDE_WHITE);
+    const lv_color_t colors[COIN_LAYERS] = {metal, white, tails ? lv_color_mix(ui::color(theme::PRIDE_BLACK), metal, 170) : ui::color(theme::PRIDE_BROWN), white};
+    for (int i = 0; i < COIN_LAYERS; ++i) {
+      lv_image_set_src(layer_[i], &sheet.image[i]);
+      place(layer_[i], (w_ - size_) / 2, middle_ - static_cast<int>(size_ * OPEN[pose.turn] / 2) - up, sheet.w, sheet.h);
+      lv_obj_set_style_image_recolor(layer_[i], colors[i], 0);
+    }
+    const int thin = ui::px(12);
+    place(shadow_, (w_ - wide) / 2, middle_ + size_ / 2 - thin / 4, wide, thin);
+    lv_obj_set_style_bg_color(stage_, ui::card_color(!landed ? CardColor::GRAY : tails ? CardColor::BLUE : CardColor::YELLOW), 0);
+    lv_obj_set_style_bg_color(shadow_, ui::color(theme::PRIDE_BLACK), 0);
+    lv_obj_set_style_bg_color(wave_, metal, 0);
+    ui::set_text(word_, g_->text(!landed ? "flipping" : result_ ? "tails" : "heads"));
+    std::string tally;
+    for (int i = 0; i < 2; ++i) tally += (i ? ", " : "") + std::string(g_->text(i ? "tails" : "heads")) + " " + std::to_string(g_->flips[i]);
+    ui::set_text(tally_, tally);
+    ui::set_text(hint_, landed ? g_->text("flip_again") : "");
     ui::set_color(title_, theme::INK);
-    ui::set_color(face_, theme::INK);
+    ui::set_color(word_, theme::INK);
+    ui::set_color(tally_, theme::INK_SOFT);
     ui::set_color(hint_, theme::INK_SOFT);
   }
   GameNight *g_;
-  int size_ = 0, w_ = 0, y_ = 0, step_ = 0, result_ = 0;
-  lv_obj_t *title_{}, *stage_{}, *coin_{}, *face_{}, *hint_{};
+  int size_ = 0, w_ = 0, middle_ = 0, rise_ = 0, step_ = 0, result_ = 0;
+  bool settled_ = true;
+  lv_obj_t *title_{}, *stage_{}, *wave_{}, *shadow_{}, *layer_[COIN_LAYERS]{}, *word_{}, *tally_{}, *hint_{};
+  Sheet<COIN_LAYERS> coin_[2][3];  // each side, each turn: drawn when first shown, gone with the popup
 };
 
 // ---- The dice ----
@@ -196,7 +259,7 @@ class DicePopup : public tessera::Popup {
       show(die_[i].box, i < d.count);
       if (i >= d.count) continue;
       die_[i].resize(size_);
-      lv_obj_set_pos(die_[i].box, x_[i] = x, y_ + (room_ - size_) / 2);
+      die_[i].at(x_[i] = x, y_ + (room_ - size_) / 2);
       x += size_ + between;
       die_[i].set(d.faces, landed || d.keep[i] ? d.value[i] : 1 + fair(d.faces));
       die_[i].color(d.keep[i]);

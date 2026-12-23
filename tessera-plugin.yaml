@@ -1,6 +1,6 @@
 # Game Night: a turn timer for the table, a coin flip and a dice roll. Every name below is a key into translations/.
 id: game_night
-version: 0.8.1
+version: 0.9.0
 api: "0.31"
 icon: gamepad-variant
 maintainer: bwente

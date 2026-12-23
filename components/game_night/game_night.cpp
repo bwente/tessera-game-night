@@ -27,10 +27,11 @@ static constexpr struct { const char *id; uint32_t code; } ICONS[] = {
 static constexpr const char *DEFAULT_ICON[COLORS] = {"star", "water", "leaf", "heart", "moon", "snowflake"};
 
 int fair(uint32_t n) {
-  // The top of the range that does not divide evenly is thrown again.
+  // Straight from the chip's own random numbers, which it makes from the noise of its radio: nothing that a formula could
+  // foretell. The top of the range that does not divide evenly is thrown again.
   const uint32_t limit = UINT32_MAX - UINT32_MAX % n;
   uint32_t r;
-  do r = random_uint32(); while (r >= limit);
+  do random_bytes(reinterpret_cast<uint8_t *>(&r), sizeof(r)); while (r >= limit);
   return static_cast<int>(r % n);
 }
 
@@ -238,12 +239,12 @@ class WordTile : public tessera::Tile {
         if (fits > size) size = fits, cols = c;
       }
       for (int i = 0; i < d.count; ++i) {
-        Die die;
+        Die &die = die_[i];
         die.make(box_);
         die.resize(size);
         die.set(d.faces, d.value[i]);
         die.color(false);
-        lv_obj_set_pos(die.box, i % cols * (size + apart), i / cols * (size + apart));
+        die.at(i % cols * (size + apart), i / cols * (size + apart));
       }
       const int rows = (d.count + cols - 1) / cols;
       art_w_ = cols * (size + apart) - apart, art_h_ = rows * (size + apart) - apart;
@@ -300,6 +301,7 @@ class WordTile : public tessera::Tile {
   int w_ = 0, h_ = 0, tile_ = -1;
   std::unique_ptr<tessera::Tile> page_;  // over the whole page
   lv_obj_t *box_{}, *big_{}, *small_{};
+  Die die_[MAX_DICE];
   std::string drawn_;
   int art_w_ = 0, art_h_ = 0;
 };
@@ -629,6 +631,7 @@ void GameNight::new_night() {
   if (game.phase != Phase::NONE) close_game();
   number = 0;
   std::fill(std::begin(wins), std::end(wins), 0);
+  flips[0] = flips[1] = 0;
   last_win_ = -1;
   last = {};
   ++changes;

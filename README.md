@@ -50,12 +50,23 @@ screen.
 
 ## Dice
 
-- Choose the kind of dice and how many. They roll at once.
+- Choose the kind of dice and how many. They roll at once. Each kind has its own shape, from the triangle of a d4 to the
+  many faces of a d20.
 - Tap dice to keep them, then **Roll** throws the others. Tap a kept die to let it go. It counts the rolls; the rules of
   your game say how many you get.
 - **New turn** throws them all. Passing the turn in a game does that too.
 - During a turn with a timer the clock runs on, and the time left shows at the top of the dice.
 - Closing the dice loses nothing. During a turn they open on the same throw, and the Dice key shows its total.
+
+## Coin
+
+- Tap the **Coin flip** tile: the coin goes up, turns over and lands on heads, a gold star, or tails, a blue crown. Tap it
+  to flip again. Under it you see how often each side came up tonight, until **New game night**.
+
+## Is it fair?
+
+Rolls, flips and the pick of who goes first come from the ESP32's hardware random number generator, a new number each
+time, and every face is exactly as likely as the others.
 
 ## Sounds
 

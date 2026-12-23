@@ -4,9 +4,11 @@
 #include <algorithm>
 #include <cstdio>
 #include <initializer_list>
+#include <memory>
 #include <string>
 #include "esphome/components/smart_display/plugin_api.h"
 #include "art.h"
+#include "shapes.h"
 
 namespace esphome::game_night {
 
@@ -281,48 +283,98 @@ struct Trophy {
   }
 };
 
-// One die: red with white pips for a d6, or a white number for the others. The red and the white are the same day and
-// night, so a die looks like a die and never like a key.
+// The drawing of a die that is no cube. Dice of one kind and size share it.
+struct DieLook {
+  Sheet<DIE_LAYERS> sheet;
+  int faces = 0, size = 0;
+  float middle = 0, room = 0;  // where its number stands, and how wide that may be
+};
+inline std::shared_ptr<DieLook> die_look(int faces, int size, int rim, int ring) {
+  static std::weak_ptr<DieLook> last;
+  auto look = last.lock();
+  if (look && look->faces == faces && look->size == size) return look;
+  look = std::make_shared<DieLook>();
+  const DieShape shape(faces);
+  look->faces = faces, look->size = size, look->middle = shape.middle, look->room = shape.room;
+  draw_die(look->sheet, faces, size, rim, ring - 1, ring);
+  last = look;
+  return look;
+}
+
+// One die: red with white pips for a d6, and for the others their own shape with a white number. The red and the white
+// are the same day and night, so a die looks like a die and never like a key. It must outlive its LVGL objects.
 struct Die {
   static constexpr int RING = 4;  // pixels
-  lv_obj_t *box{}, *pip[7]{}, *number{};
-  int size = 0;
+  static constexpr int RIM = 2 * RING;  // around the die, for the ring of a kept one
+  lv_obj_t *box{}, *cube{}, *layer[DIE_LAYERS]{}, *pip[7]{}, *number{};
+  int size = 0, faces = 0;
+  std::shared_ptr<DieLook> look;
   void make(lv_obj_t *parent) {
+    size = faces = 0;
     box = ui::block(parent, theme::KEY);
+    lv_obj_set_style_bg_opa(box, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_radius(box, 0, 0);
+    cube = ui::block(box, theme::KEY);
+    lv_obj_set_pos(cube, RIM, RIM);
+    for (auto &l : layer) {
+      l = lv_image_create(box);
+      lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
+      lv_obj_set_pos(l, 0, 0);
+      lv_obj_set_style_image_recolor_opa(l, LV_OPA_COVER, 0);
+    }
     for (auto &p : pip) {
-      p = ui::block(box, theme::INK);
+      p = ui::block(cube, theme::INK);
       lv_obj_set_style_radius(p, LV_RADIUS_CIRCLE, 0);
     }
     number = centered(box, Font::HEADLINE);
   }
+  // Where the die itself starts.
+  void at(int x, int y) { lv_obj_set_pos(box, x - RIM, y - RIM); }
   void resize(int s) {
     if (s == size) return;
-    size = s;
-    lv_obj_set_size(box, s, s);
-    lv_obj_set_style_radius(box, s / 5, 0);
+    size = s, faces = 0;
+    lv_obj_set_size(box, s + 2 * RIM, s + 2 * RIM);
+    lv_obj_set_size(cube, s, s);
+    lv_obj_set_style_radius(cube, s / 5, 0);
     static constexpr uint8_t COL[7] = {0, 2, 0, 2, 0, 2, 1}, ROW[7] = {0, 2, 2, 0, 1, 1, 1};
     const int d = std::max(4, s / 5), edge = s / 7, step = (s - 2 * edge - d) / 2;
     for (int i = 0; i < 7; ++i) place(pip[i], edge + COL[i] * step, edge + ROW[i] * step, d, d);
-    lv_obj_set_width(number, s);
+    lv_obj_set_width(number, s + 2 * RIM);
   }
-  void set(int faces, int value) {
+  void set(int kind, int value) {
     // Pairs of pips come in the order a real die has them; the seventh is the middle.
-    const bool pips = faces == 6;
-    show(number, !pips);
+    const bool pips = kind == 6;
     for (int i = 0; i < 7; ++i) show(pip[i], pips && (i == 6 ? value % 2 == 1 : i < value / 2 * 2));
-    if (pips) return;
-    // The size the highest number of this die takes, so the dice of a throw match.
-    const Font f = fit(number, faces >= 10 ? "20" : "8", size - size / 6, size, {Font::DIGITS, Font::VALUE, Font::HEADLINE, Font::TITLE, Font::BODY});
-    ui::set_text(number, std::to_string(value));
-    lv_obj_set_y(number, (size - ui::line_height(f)) / 2);
+    if (kind != faces) {
+      faces = kind;
+      show(cube, pips);
+      show(number, !pips);
+      for (auto *l : layer) show(l, !pips);
+      if (!pips) {
+        const auto now = die_look(kind, size, RIM, RING);
+        for (int i = 0; i < DIE_LAYERS; ++i) {
+          lv_image_set_src(layer[i], &now->sheet.image[i]);
+          lv_obj_set_size(layer[i], now->sheet.w, now->sheet.h);
+        }
+        look = now;  // the one before goes only now, when nothing shows it
+        // The size the highest number of this die takes, so the dice of a throw match.
+        const Font f = fit(number, kind >= 10 ? "20" : "8", look->room * size, size * 3 / 5, {Font::DIGITS, Font::VALUE, Font::HEADLINE, Font::TITLE, Font::BODY});
+        lv_obj_set_y(number, RIM + look->middle * size - ui::line_height(f) / 2);
+      }
+    }
+    if (!pips) ui::set_text(number, std::to_string(value));
   }
   // A kept die has a ring around it.
   void color(bool kept) {
-    lv_obj_set_style_bg_color(box, ui::color(theme::PRIDE_RED), 0);
-    lv_obj_set_style_outline_width(box, kept ? RING : 0, 0);
-    lv_obj_set_style_outline_pad(box, RING - 1, 0);
-    lv_obj_set_style_outline_color(box, ui::color(theme::ACCENT), 0);
-    for (auto *p : pip) lv_obj_set_style_bg_color(p, ui::color(theme::PRIDE_WHITE), 0);
+    const lv_color_t red = ui::color(theme::PRIDE_RED), white = ui::color(theme::PRIDE_WHITE);
+    lv_obj_set_style_bg_color(cube, red, 0);
+    lv_obj_set_style_outline_width(cube, kept ? RING : 0, 0);
+    lv_obj_set_style_outline_pad(cube, RING - 1, 0);
+    lv_obj_set_style_outline_color(cube, ui::color(theme::ACCENT), 0);
+    const lv_color_t colors[DIE_LAYERS] = {red, ui::color(theme::PRIDE_BLACK), white, ui::color(theme::ACCENT)};
+    for (int i = 0; i < DIE_LAYERS; ++i) lv_obj_set_style_image_recolor(layer[i], colors[i], 0);
+    show(layer[DIE_RING], kept && faces != 6);
+    for (auto *p : pip) lv_obj_set_style_bg_color(p, white, 0);
     ui::set_color(number, theme::PRIDE_WHITE);
   }
 };

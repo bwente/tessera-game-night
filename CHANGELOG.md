@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+- The coin flip is drawn in full: a gold star side and a blue crown side with a rim, beads and a grooved edge. It rises,
+  turns over and lands, and the screen counts how often each side came up tonight.
+- Every die has the shape of its kind: a d4 is a triangle, a d8, d10, d12 and d20 show their faces. The ring of a kept
+  die follows that shape.
+- Every roll, flip and pick now comes straight from the chip's hardware random numbers. They were even before as well,
+  but came from a formula that the hardware only started.
+
 ## 0.8.1
 - First public release. Nothing changes on the screen since 0.8.0.
 

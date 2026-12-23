@@ -188,6 +188,7 @@ class GameNight : public Component, public tessera::Plugin {
   Dice dice;
   int number = 0, wins[COLORS]{};
   int coin = -1;         // -1 not flipped yet, 0 heads, 1 tails
+  int flips[2]{};        // how often it was heads and tails tonight
   GameCard *card = nullptr;  // the screen of the game opened last, while it is there
   Host *host = nullptr;      // the whole-page tile it is played in, or none: the screens open as cards
   uint32_t changes = 0;      // steps whenever a finger or an end changed the game, for a tile that shows it too

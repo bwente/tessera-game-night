@@ -1,0 +1,15 @@
+# What tools/preview.py shows. `then` taps on after the tile's own tap.
+tiles:
+  - tile: game
+    name: Whole page
+    options: { amber_name: Sam, blue_name: The Sharks, blue_icon: rocket }
+    sizes: [full]
+    then: [[0.6, 0.81], [0.6, 0.81], [0.6, 0.81], [0.5, 0.18]]
+  - tile: game
+    name: Small
+    options: { amber_name: Sam, blue_name: The Sharks, blue_icon: rocket }
+    sizes: [2x2]
+  - tile: dice
+    name: Five dice
+    sizes: [2x1]
+    then: [[0.7, 0.69], [0.16, 0.37], [0.5, 0.37], [0.7, 0.8]]

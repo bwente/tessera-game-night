@@ -1,0 +1,61 @@
+# What a screen gets when it takes this plugin: a switch, what the game tells Home Assistant, and the component.
+switch:
+  - platform: template
+    id: game_night_keep_on
+    name: "Game keeps screen on"
+    icon: mdi:monitor-shimmer
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+  - platform: template
+    id: game_night_full
+    name: "Game full screen"
+    icon: mdi:fullscreen
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+  - platform: template
+    id: game_night_icons
+    name: "Game shows icons"
+    icon: mdi:emoticon-outline
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+button:
+  - platform: template
+    id: game_night_new
+    name: "New game night"
+    icon: mdi:weather-night
+    entity_category: config
+    on_press:
+      - lambda: id(game_night_plugin).new_night();
+
+# For automations. Status: off, ready, playing, times_up, paused or finished.
+# Turn: Amber, Blue, Mint, Rose, Violet or White (the winner when finished), everyone, or none.
+binary_sensor:
+  - platform: template
+    id: game_night_running
+    name: "Game running"
+    icon: mdi:dice-multiple
+
+text_sensor:
+  - platform: template
+    id: game_night_status
+    name: "Game status"
+    icon: mdi:timer-outline
+  - platform: template
+    id: game_night_turn
+    name: "Game turn"
+    icon: mdi:account-arrow-right
+
+game_night:
+  id: game_night_plugin
+  icons: game_night_icons
+  full_screen: game_night_full
+  keep_on: game_night_keep_on
+  running: game_night_running
+  status: game_night_status
+  turn: game_night_turn

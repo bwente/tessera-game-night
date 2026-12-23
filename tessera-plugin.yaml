@@ -1,0 +1,69 @@
+# Game Night: a turn timer for the table, a coin flip and a dice roll. Every name below is a key into translations/.
+id: game_night
+version: 0.8.1
+api: "0.31"
+icon: gamepad-variant
+maintainer: bwente
+license: MIT
+stage: beta
+topics: [fun, time]
+requires:
+  esphome: 2026.6.2
+# The first test is laid out for the 4-inch square.
+boards: [guition]
+flash_kb: 85
+
+tiles:
+  - id: game
+    name: game_name
+    icon: gamepad-variant
+    sizes: { min: 1x1, max: 2x2, full: true }
+    memory: 6000
+    example: game_example
+    options:
+      - { id: amber_name, kind: text, label: amber_name, hint: name_hint }
+      - { id: amber_icon, kind: choice, default: star, label: amber_icon, hint: icon_hint, choices: [{ value: none, label: icon_none }, { value: "off", label: icon_off }, { value: star, label: icon_star }, { value: water, label: icon_water }, { value: leaf, label: icon_leaf }, { value: heart, label: icon_heart }, { value: moon, label: icon_moon }, { value: snowflake, label: icon_snowflake }, { value: sun, label: icon_sun }, { value: bolt, label: icon_bolt }, { value: fire, label: icon_fire }, { value: flower, label: icon_flower }, { value: tree, label: icon_tree }, { value: dog, label: icon_dog }, { value: cat, label: icon_cat }, { value: rocket, label: icon_rocket }, { value: music, label: icon_music }] }
+      - { id: blue_name, kind: text, label: blue_name }
+      - { id: blue_icon, kind: choice, default: water, label: blue_icon, choices: [{ value: none, label: icon_none }, { value: "off", label: icon_off }, { value: star, label: icon_star }, { value: water, label: icon_water }, { value: leaf, label: icon_leaf }, { value: heart, label: icon_heart }, { value: moon, label: icon_moon }, { value: snowflake, label: icon_snowflake }, { value: sun, label: icon_sun }, { value: bolt, label: icon_bolt }, { value: fire, label: icon_fire }, { value: flower, label: icon_flower }, { value: tree, label: icon_tree }, { value: dog, label: icon_dog }, { value: cat, label: icon_cat }, { value: rocket, label: icon_rocket }, { value: music, label: icon_music }] }
+      - { id: mint_name, kind: text, label: mint_name }
+      - { id: mint_icon, kind: choice, default: leaf, label: mint_icon, choices: [{ value: none, label: icon_none }, { value: "off", label: icon_off }, { value: star, label: icon_star }, { value: water, label: icon_water }, { value: leaf, label: icon_leaf }, { value: heart, label: icon_heart }, { value: moon, label: icon_moon }, { value: snowflake, label: icon_snowflake }, { value: sun, label: icon_sun }, { value: bolt, label: icon_bolt }, { value: fire, label: icon_fire }, { value: flower, label: icon_flower }, { value: tree, label: icon_tree }, { value: dog, label: icon_dog }, { value: cat, label: icon_cat }, { value: rocket, label: icon_rocket }, { value: music, label: icon_music }] }
+      - { id: rose_name, kind: text, label: rose_name }
+      - { id: rose_icon, kind: choice, default: heart, label: rose_icon, choices: [{ value: none, label: icon_none }, { value: "off", label: icon_off }, { value: star, label: icon_star }, { value: water, label: icon_water }, { value: leaf, label: icon_leaf }, { value: heart, label: icon_heart }, { value: moon, label: icon_moon }, { value: snowflake, label: icon_snowflake }, { value: sun, label: icon_sun }, { value: bolt, label: icon_bolt }, { value: fire, label: icon_fire }, { value: flower, label: icon_flower }, { value: tree, label: icon_tree }, { value: dog, label: icon_dog }, { value: cat, label: icon_cat }, { value: rocket, label: icon_rocket }, { value: music, label: icon_music }] }
+      - { id: violet_name, kind: text, label: violet_name }
+      - { id: violet_icon, kind: choice, default: moon, label: violet_icon, choices: [{ value: none, label: icon_none }, { value: "off", label: icon_off }, { value: star, label: icon_star }, { value: water, label: icon_water }, { value: leaf, label: icon_leaf }, { value: heart, label: icon_heart }, { value: moon, label: icon_moon }, { value: snowflake, label: icon_snowflake }, { value: sun, label: icon_sun }, { value: bolt, label: icon_bolt }, { value: fire, label: icon_fire }, { value: flower, label: icon_flower }, { value: tree, label: icon_tree }, { value: dog, label: icon_dog }, { value: cat, label: icon_cat }, { value: rocket, label: icon_rocket }, { value: music, label: icon_music }] }
+      - { id: white_name, kind: text, label: white_name }
+      - { id: white_icon, kind: choice, default: snowflake, label: white_icon, choices: [{ value: none, label: icon_none }, { value: "off", label: icon_off }, { value: star, label: icon_star }, { value: water, label: icon_water }, { value: leaf, label: icon_leaf }, { value: heart, label: icon_heart }, { value: moon, label: icon_moon }, { value: snowflake, label: icon_snowflake }, { value: sun, label: icon_sun }, { value: bolt, label: icon_bolt }, { value: fire, label: icon_fire }, { value: flower, label: icon_flower }, { value: tree, label: icon_tree }, { value: dog, label: icon_dog }, { value: cat, label: icon_cat }, { value: rocket, label: icon_rocket }, { value: music, label: icon_music }] }
+  - id: coin
+    name: coin_name
+    icon: cash
+    sizes: { min: 1x1, max: 2x2 }
+    memory: 500
+    example: coin_example
+  - id: dice
+    name: dice_name
+    icon: gamepad-variant
+    sizes: { min: 1x1, max: 2x2 }
+    memory: 500
+    example: dice_example
+
+parts:
+  - { id: sounds, file: parts/sounds.yaml, label: part_sounds, hint: part_sounds_hint, flash_kb: 125, features: [speaker], default: true }
+
+cards:
+  - { id: setup, name: game_name }
+  - { id: rules, name: card_rules }
+  - { id: timer, name: card_timer }
+  - { id: play, name: game_name }
+  - { id: scores, name: card_scores }
+  - { id: standings, name: card_standings }
+
+bar_items:
+  - { id: number, label: bar_number, icon: gamepad-variant, example: bar_number_example }
+  - { id: time, label: bar_time, icon: timer-outline, example: bar_time_example }
+
+settings:
+  - { key: game_keeps_screen_on, label: keep_on, hint: keep_on_hint }
+  - { key: game_full_screen, label: full_screen, hint: full_screen_hint }
+  - { key: game_shows_icons, label: show_icons }
+  - { key: new_game_night, label: new_night, hint: new_night_hint }
+  - { key: game_sounds, label: sounds, hint: sounds_hint }

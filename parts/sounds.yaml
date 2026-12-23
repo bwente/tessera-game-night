@@ -1,0 +1,13 @@
+# Sounds, on a screen that has a speaker (ts_speaker, the feature speaker, which a plugin or the board brings).
+switch:
+  - platform: template
+    id: game_night_sound_on
+    name: "Game sounds"
+    icon: mdi:volume-high
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+game_night:
+  speaker: ts_speaker
+  sound_on: game_night_sound_on
